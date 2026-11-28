@@ -7,9 +7,7 @@
       "package-name": "html-to-docx",
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
-      "versioning": "prerelease",
-      "prerelease-type": "beta",
-      "prerelease": true
+      "release-as": "2.0.0"
     }
   }
 }
