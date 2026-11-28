@@ -11,11 +11,11 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
    - Prereleases (versions containing `-`, e.g. `2.0.0-beta.1`) are published under the `next` dist-tag; stable versions under `latest`.
 5. Merge `master` back into `develop` (merge commit) so the version bump and changelog are on `develop` too.
 
-## 2.0 prerelease series
+## 2.0.0 stable release
 
-`release-please-config.json` uses prerelease versioning, so each release bumps the beta number (`2.0.0-beta.2`, `2.0.0-beta.3`, …).
+`release-please-config.json` sets `"release-as": "2.0.0"` (prerelease versioning removed), so the next release is the stable `2.0.0`, published under `latest`.
 
-- For the stable release, set `"release-as": "2.0.0"`, remove `"prerelease"`, `"versioning"` and `"prerelease-type"`, release, then remove `release-as` again.
+- After `2.0.0` is released, **remove `release-as`**; later releases then follow Conventional Commits (`fix:` → patch, `feat:` → minor).
 
 ## One-time setup
 
