@@ -153,6 +153,13 @@ export const buildTableCellProperties = (attributes: BuilderAttributes) => {
           // eslint-disable-next-line no-param-reassign
           delete attributes.verticalAlign;
           break;
+        case 'cellPadding':
+          tableCellPropertiesFragment.import(
+            buildCellMargins('tcMar', attributes[key] as unknown as BoxSides),
+          );
+          // eslint-disable-next-line no-param-reassign
+          delete attributes.cellPadding;
+          break;
         case 'colSpan':
           // A span of one column (or none, for continued row-span cells) is the default.
           if (Number(attributes[key]) > 1) {
@@ -338,6 +345,10 @@ export const buildTableCell = async (
       };
 
       fixupTableCellBorder(vNode, modifiedAttributes);
+      const padding = cssPadding(vNode.properties.style);
+      if (padding) {
+        modifiedAttributes.cellPadding = padding;
+      }
     }
     if (vNode.properties.rowSpan) {
       // The rows this cell continues into repeat its borders.
@@ -729,67 +740,124 @@ export const buildCellMargin = (side: string, margin: number) =>
     .att('@w', 'w', attr(String(margin)))
     .up();
 
-export const buildTableCellMargins = (margin: number) => {
-  const tableCellMarFragment = fragment({ namespaceAlias: { w: namespaces.w } }).ele(
-    '@w',
-    'tblCellMar',
-  );
+export interface BoxSides {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
 
-  ['top', 'bottom'].forEach((side) => {
-    const marginFragment = buildCellMargin(side, margin / 2);
-    tableCellMarFragment.import(marginFragment);
-  });
-  ['left', 'right'].forEach((side) => {
-    const marginFragment = buildCellMargin(side, margin);
-    tableCellMarFragment.import(marginFragment);
-  });
+// <w:tblCellMar> or <w:tcMar>, sides in schema order (top, left, bottom, right).
+export const buildCellMargins = (element: 'tblCellMar' | 'tcMar', sides: BoxSides) => {
+  const marginsFragment = fragment({ namespaceAlias: { w: namespaces.w } }).ele('@w', element);
+  for (const side of ['top', 'left', 'bottom', 'right'] as const) {
+    if (sides[side] !== undefined) {
+      marginsFragment.import(buildCellMargin(side, sides[side]!));
+    }
+  }
+  marginsFragment.up();
 
-  return tableCellMarFragment;
+  return marginsFragment;
 };
 
+// Default cell padding: 80 twips above and below, 160 left and right.
+const defaultCellMargins: BoxSides = { top: 80, left: 160, bottom: 80, right: 160 };
+
+// A CSS length in twips; unit-less 0 is 0. Null when it is not a length.
+const lengthToTWIP = (value: unknown): number | null => {
+  const text = String(value ?? '').trim();
+  if (text === '0') {
+    return 0;
+  }
+  return fixupColumnWidth(text) ?? null;
+};
+
+// The four sides of a CSS box shorthand such as `margin: 0 auto`.
+const boxShorthand = (value: unknown): Record<keyof BoxSides, string> | null => {
+  const parts = String(value ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length || parts.length > 4) {
+    return null;
+  }
+  const [top, right = top, bottom = top, left = right] = parts as [string, ...string[]];
+  return { top: top!, right: right!, bottom: bottom!, left: left! };
+};
+
+// CSS padding (shorthand and/or individual sides) in twips; null if none.
+export const cssPadding = (style: Record<string, string> | undefined): BoxSides | null => {
+  if (!style) {
+    return null;
+  }
+  const sides: BoxSides = {};
+  const shorthand = boxShorthand(style.padding);
+  for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+    const value = style[`padding-${side}`] ?? shorthand?.[side];
+    const twips = value === undefined ? null : lengthToTWIP(value);
+    if (twips !== null) {
+      sides[side] = twips;
+    }
+  }
+  return Object.keys(sides).length ? sides : null;
+};
+
+// <w:tblPr> children in schema order: tblW, jc, tblCellSpacing, tblInd,
+// tblBorders, tblCellMar.
 export const buildTableProperties = (attributes: BuilderAttributes) => {
   const tablePropertiesFragment = fragment({ namespaceAlias: { w: namespaces.w } }).ele(
     '@w',
     'tblPr',
   );
+  const {
+    width,
+    tableAlignment = 'center',
+    tableIndent,
+    tableCellSpacing,
+    tableBorder,
+    tableCellPadding,
+  } = attributes;
 
-  if (attributes && attributes.constructor === Object) {
-    Object.keys(attributes).forEach((key) => {
-      switch (key) {
-        case 'tableBorder':
-          const tableBordersFragment = buildTableBorders(attributes[key]!);
-          tablePropertiesFragment.import(tableBordersFragment);
-          // eslint-disable-next-line no-param-reassign
-          delete attributes.tableBorder;
-          break;
-        case 'tableCellSpacing':
-          // Word treats any <w:tblCellSpacing>, even of 0, as separated
-          // borders (gaps where cell borders meet), so write it only for
-          // actual spacing.
-          if (Number(attributes[key]) > 0) {
-            tablePropertiesFragment.import(buildTableCellSpacing(attributes[key]!));
-          }
-          // eslint-disable-next-line no-param-reassign
-          delete attributes.tableCellSpacing;
-          break;
-        case 'width':
-          if (attributes[key]) {
-            const tableWidthFragment = buildTableWidth(attributes[key]);
-            tablePropertiesFragment.import(tableWidthFragment);
-          }
-          // eslint-disable-next-line no-param-reassign
-          delete attributes.width;
-          break;
-      }
-    });
+  if (width) {
+    tablePropertiesFragment.import(buildTableWidth(width as number | string));
   }
-  const tableCellMarginFragment = buildTableCellMargins(160);
-  tablePropertiesFragment.import(tableCellMarginFragment);
+  // Tables are centred unless their align attribute or margins say otherwise.
+  tablePropertiesFragment.import(buildHorizontalAlignment(tableAlignment as string));
+  // Word treats any <w:tblCellSpacing>, even of 0, as separated borders (gaps
+  // where cell borders meet), so write it only for actual spacing.
+  if (Number(tableCellSpacing) > 0) {
+    tablePropertiesFragment.import(buildTableCellSpacing(tableCellSpacing as number));
+  }
+  if (tableIndent) {
+    tablePropertiesFragment.import(
+      fragment({ namespaceAlias: { w: namespaces.w } })
+        .ele('@w', 'tblInd')
+        .att('@w', 'w', attr(tableIndent as number))
+        .att('@w', 'type', 'dxa')
+        .up(),
+    );
+  }
+  if (tableBorder) {
+    tablePropertiesFragment.import(buildTableBorders(tableBorder as BorderSpec));
+  }
+  tablePropertiesFragment.import(
+    buildCellMargins(
+      'tblCellMar',
+      (tableCellPadding as BoxSides | undefined) ?? defaultCellMargins,
+    ),
+  );
 
-  // by default, all tables are center aligned.
-  const alignmentFragment = buildHorizontalAlignment('center');
-  tablePropertiesFragment.import(alignmentFragment);
-
+  for (const key of [
+    'width',
+    'tableAlignment',
+    'tableIndent',
+    'tableCellSpacing',
+    'tableBorder',
+    'tableCellPadding',
+  ]) {
+    // eslint-disable-next-line no-param-reassign
+    delete attributes[key];
+  }
   tablePropertiesFragment.up();
 
   return tablePropertiesFragment;
@@ -900,6 +968,40 @@ export const buildTable = async (
         modifiedAttributes.width as number,
         attributes.maximumWidth!,
       );
+    }
+  }
+  if (isVNode(vNode) && vNode.properties) {
+    const tableStyles = vNode.properties.style || {};
+    // Alignment: the align attribute, else auto margins as in a browser.
+    const align = String(vNode.properties.attributes?.align ?? '').toLowerCase();
+    const margin = boxShorthand(tableStyles.margin);
+    const marginLeft = tableStyles['margin-left'] ?? margin?.left;
+    const marginRight = tableStyles['margin-right'] ?? margin?.right;
+    if (['left', 'center', 'right'].includes(align)) {
+      modifiedAttributes.tableAlignment = align;
+    } else if (marginLeft === 'auto' && marginRight === 'auto') {
+      modifiedAttributes.tableAlignment = 'center';
+    } else if (marginLeft === 'auto') {
+      modifiedAttributes.tableAlignment = 'right';
+    } else if (marginRight === 'auto') {
+      modifiedAttributes.tableAlignment = 'left';
+    }
+    // A left margin indents a left-aligned table.
+    const indent = marginLeft === 'auto' ? null : lengthToTWIP(marginLeft);
+    if (indent) {
+      modifiedAttributes.tableAlignment = 'left';
+      modifiedAttributes.tableIndent = indent;
+    }
+    // cellpadding (in pixels) applies to every cell.
+    const cellPadding = vNode.properties.cellPadding ?? vNode.properties.attributes?.cellpadding;
+    if (cellPadding !== undefined && /^\d+(\.\d+)?$/.test(String(cellPadding).trim())) {
+      const twips = pixelToTWIP(Number(cellPadding));
+      modifiedAttributes.tableCellPadding = {
+        top: twips,
+        left: twips,
+        bottom: twips,
+        right: twips,
+      };
     }
   }
   // Read before buildTableProperties, which consumes the width attribute.
