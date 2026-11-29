@@ -56,7 +56,17 @@ export const buildSpacing = (
   return spacingFragment;
 };
 
-export const buildIndentation = ({ left, right }: { left?: number; right?: number }) => {
+export const buildIndentation = ({
+  left,
+  right,
+  firstLine,
+  hanging,
+}: {
+  left?: number;
+  right?: number;
+  firstLine?: number;
+  hanging?: number;
+}) => {
   const indentationFragment = fragment({
     namespaceAlias: { w: namespaces.w },
   }).ele('@w', 'ind');
@@ -66,6 +76,11 @@ export const buildIndentation = ({ left, right }: { left?: number; right?: numbe
   }
   if (right) {
     indentationFragment.att('@w', 'right', attr(right));
+  }
+  if (hanging) {
+    indentationFragment.att('@w', 'hanging', attr(hanging));
+  } else if (firstLine) {
+    indentationFragment.att('@w', 'firstLine', attr(firstLine));
   }
 
   indentationFragment.up();
