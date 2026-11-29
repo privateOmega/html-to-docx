@@ -200,10 +200,10 @@
         <w:tc>
           <w:tcPr>
             <w:tcBorders>
-              <w:top w:val="single" w:sz="16" w:space="0" w:color="FF0000"/>
-              <w:left w:val="single" w:sz="16" w:space="0" w:color="FF0000"/>
-              <w:bottom w:val="single" w:sz="16" w:space="0" w:color="FF0000"/>
-              <w:right w:val="single" w:sz="16" w:space="0" w:color="FF0000"/>
+              <w:top w:val="single" w:sz="12" w:space="0" w:color="FF0000"/>
+              <w:left w:val="single" w:sz="12" w:space="0" w:color="FF0000"/>
+              <w:bottom w:val="single" w:sz="12" w:space="0" w:color="FF0000"/>
+              <w:right w:val="single" w:sz="12" w:space="0" w:color="FF0000"/>
             </w:tcBorders>
           </w:tcPr>
           <w:p>

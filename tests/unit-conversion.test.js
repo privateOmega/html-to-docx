@@ -173,10 +173,10 @@ describe('Unit Conversion Methods', () => {
   });
 
   describe('pixelToHIP', () => {
-    // Known bug: intermediate rounding loses precision. Expected value is correct;
-    // flip it.fails back to it once rounding is removed.
-    it.fails('should pixel be converted to equivalent hip', () => {
-      expect(pixelToHIP(1)).toEqual(1.5);
+    // Font sizes are whole half-points (w:sz), so the result is rounded once.
+    it('should pixel be converted to equivalent hip', () => {
+      expect(pixelToHIP(12)).toEqual(18);
+      expect(pixelToHIP(15)).toEqual(23);
     });
   });
 
@@ -195,6 +195,8 @@ describe('Unit Conversion Methods', () => {
   describe('inchToTWIP', () => {
     it('should inch be converted to equivalent twip', () => {
       expect(inchToTWIP(3)).toEqual(4320);
+      // Not rounded to whole points first (0.3in = 21.6pt).
+      expect(inchToTWIP(0.3)).toEqual(432);
     });
   });
 
@@ -205,10 +207,9 @@ describe('Unit Conversion Methods', () => {
   });
 
   describe('cmToTWIP', () => {
-    // Known bug: intermediate rounding loses precision. Expected value is correct;
-    // flip it.fails back to it once rounding is removed.
-    it.fails('should cm be converted to equivalent twip', () => {
-      expect(cmToTWIP(1)).toBeCloseTo(567, 0);
+    it('should cm be converted to equivalent twip', () => {
+      expect(cmToTWIP(1)).toEqual(567);
+      expect(cmToTWIP(2.54)).toEqual(1440);
     });
   });
 
@@ -237,10 +238,9 @@ describe('Unit Conversion Methods', () => {
   });
 
   describe('pixelToEIP', () => {
-    // Known bug: intermediate rounding loses precision. Expected value is correct;
-    // flip it.fails back to it once rounding is removed.
-    it.fails('should pixel be converted to equivalent eip', () => {
+    it('should pixel be converted to equivalent eip', () => {
       expect(pixelToEIP(1)).toEqual(6);
+      expect(pixelToEIP(3)).toEqual(18);
     });
   });
 
