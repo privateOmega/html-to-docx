@@ -7,7 +7,9 @@ const emptyShim = fileURLToPath(new URL('./src/shims/empty.ts', import.meta.url)
 const shared: UserConfig = {
   platform: 'node',
   target: 'node22',
-  sourcemap: true,
+  // No source maps in the npm package: they would add ~500 KB for a library
+  // whose TypeScript sources are not published.
+  sourcemap: false,
   dts: true,
   publint: true,
 };
@@ -28,8 +30,6 @@ export default defineConfig([
     platform: 'browser',
     dts: false,
     minify: true,
-    // The bundled source map is ~2.5 MB; keep the npm package small.
-    sourcemap: false,
     outExtensions: () => ({ js: '.mjs' }),
     deps: { alwaysBundle: [/.*/] },
     alias: {
