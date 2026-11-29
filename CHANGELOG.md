@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.0.0](https://github.com/privateOmega/html-to-docx/compare/v2.0.0-beta.2...v2.0.0) (2026-11-29)
+
+
+### Performance Improvements
+
+* leave source maps out of the npm package ([565d372](https://github.com/privateOmega/html-to-docx/commit/565d372873da7fbea1d5477f3aeb75e14e8b22e4))
+
 ## [2.0.0-beta.2](https://github.com/privateOmega/html-to-docx/compare/v2.0.0-beta.1...v2.0.0-beta.2) (2026-11-28)
 
 
