@@ -1,6 +1,6 @@
 # Migrating from 1.x to 2.0
 
-2.0 modernizes the package: it is written in TypeScript, ships ES module, CommonJS and browser builds with type definitions, and runs in browsers without polyfills. **The documents it generates are unchanged** for the same input and options, apart from the small differences listed under [Behaviour](#behaviour).
+2.0 modernizes the package: it is written in TypeScript, ships ES module, CommonJS and browser builds with type definitions, and runs in browsers without polyfills. It also fixes many conversion bugs, so **the generated documents differ from 1.x** where 1.x was wrong: see [Document output changes](#document-output-changes).
 
 The `HTMLtoDOCX(htmlString, headerHTMLString, documentOptions, footerHTMLString)` API and all options are the same.
 
@@ -48,6 +48,21 @@ Named type exports are available: `import HTMLtoDOCX, { type DocumentOptions } f
 - **Images that cannot be loaded or read are skipped** with a `console.warn`, instead of failing the whole conversion. This covers a remote URL that returns something other than an image (such as a 404 page), a `data:` URI that is not an image, and a failed download. Content around a skipped image is kept.
 - **`HTMLtoDOCX('')` returns an empty document** instead of throwing.
 - **Non-string `htmlString`** (`null`, `undefined`, numbers, objects) rejects with `TypeError: HTMLtoDOCX: htmlString must be a string` instead of an error from inside the HTML parser.
+
+## Document output changes
+
+These fixes change the generated `.docx` for the same HTML and options. Check them against your documents when upgrading:
+
+- **Files Word refused to open now open:** partial `margins` (e.g. only `left` and `right`) no longer write `"undefined"` into the page setup, and a margin of `0` is honoured; empty `<tr>` rows are left out; merged cells no longer get an invalid `gridSpan` of 0; each table has a single grid.
+- **Content that was lost is kept:** several `<p>` in one `<li>` (the first is numbered, the rest are indented under it); links inside `<span>`, `<b>` and other inline elements, and every child of a link; images nested inside `<span>`, `<strong>` or `<a>`; the text of unknown inline elements such as `<small>` and `<abbr>`.
+- **Inline formatting:** `<em>`, `<ins>`, `<s>`/`<del>`/`<strike>`, `<mark>` and `<code>` are applied, nested formatting such as `<strong><u>` keeps every level, and inline styles on formatting elements (e.g. `<b style="color: red">`) apply.
+- **Whitespace:** spaces between inline elements are kept (`<b>a</b> <i>b</i>` → "a b"), and runs of spaces, tabs and line breaks in text collapse to a single space as in a browser (not inside `<pre>`).
+- **Fonts:** the document `font` and inline `font-family` now also apply to accented Latin, CJK and complex-script text, which 1.x showed in the theme font (Calibri).
+- **Tables:** the table grid follows cell, `<col>` and table widths instead of splitting the page width equally; `%` and `auto` cell widths work; borders are drawn joined (no cell spacing), never thinner than ¼ pt or thicker than 12 pt; sides set to `none`/`0` have no border; merged cells keep their borders on every row they span.
+- **No blank line after tables:** an empty paragraph is added only between two adjacent tables and after a table that ends the document, header or footer. Add `<p></p>` or a `margin-bottom` if you relied on the gap.
+- **Images** outside paragraphs (top level, table cells, `<figure>`) are embedded and downloaded once instead of twice; images with a relative or otherwise unsupported `src` are skipped with a warning instead of crashing the conversion.
+
+New option: `table.row.repeatTableHeader` repeats `<thead>` rows at the top of each page.
 
 ## Removed dependencies
 
