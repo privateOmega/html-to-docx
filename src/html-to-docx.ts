@@ -42,10 +42,24 @@ const convertHTML = HTMLToVDOM({
   VText,
 });
 
-const mergeOptions = <T extends object, P extends object>(options: T, patch: P): T & P => ({
-  ...options,
-  ...patch,
-});
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Object.prototype.toString.call(value) === '[object Object]';
+
+// Merges options into the defaults recursively, so a nested object that is
+// only partly given (e.g. lineNumberOptions: { countBy: 5 }) keeps the
+// defaults for the rest. Options set to undefined keep their default.
+const mergeOptions = <T extends object, P extends object>(options: T, patch: P): T & P => {
+  const merged = { ...options } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      continue;
+    }
+    const current = merged[key];
+    merged[key] =
+      isPlainObject(value) && isPlainObject(current) ? mergeOptions(current, value) : value;
+  }
+  return merged as T & P;
+};
 
 const fixupFontSize = (fontSize: number | string | undefined) => {
   let normalizedFontSize: number | string | null;
