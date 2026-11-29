@@ -81,7 +81,7 @@ export interface BuilderAttributes {
   lineHeight?: number;
   beforeSpacing?: number;
   afterSpacing?: number;
-  indentation?: { left?: number; right?: number };
+  indentation?: { left?: number; right?: number; firstLine?: number; hanging?: number };
   numbering?: { levelId: number; numberingId: number };
   display?: string;
   // sizing

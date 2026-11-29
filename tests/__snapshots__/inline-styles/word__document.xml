@@ -191,7 +191,7 @@
     <w:p>
       <w:pPr>
         <w:jc w:val="both"/>
-        <w:ind w:left="600"/>
+        <w:ind w:left="600" w:firstLine="300"/>
         <w:spacing w:lineRule="auto"/>
       </w:pPr>
       <w:r>

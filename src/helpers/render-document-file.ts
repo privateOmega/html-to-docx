@@ -312,6 +312,24 @@ async function findXMLEquivalent(
         xmlFragment.import(imageFragment);
       }
       return;
+    case 'hr':
+      // A horizontal line: an empty paragraph with a bottom border.
+      xmlFragment.import(
+        fragment({ namespaceAlias: { w: namespaces.w } })
+          .ele('@w', 'p')
+          .ele('@w', 'pPr')
+          .ele('@w', 'pBdr')
+          .ele('@w', 'bottom')
+          .att('@w', 'val', 'single')
+          .att('@w', 'sz', '6')
+          .att('@w', 'space', '1')
+          .att('@w', 'color', 'auto')
+          .up()
+          .up()
+          .up()
+          .up(),
+      );
+      return;
     case 'br':
       const linebreakFragment = await xmlBuilder.buildParagraph(null, {}, docxDocumentInstance);
       xmlFragment.import(linebreakFragment);

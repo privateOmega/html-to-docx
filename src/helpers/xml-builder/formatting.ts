@@ -11,7 +11,13 @@ import { attr } from '../../utils/xml';
 import type DocxDocument from '../../docx-document';
 import { isVNode } from './shared';
 import type { VTree, BuilderAttributes } from './shared';
-import { fixupColorCode, fixupLineHeight, fixupFontSize, fixupMargin } from './fixups';
+import {
+  fixupColorCode,
+  fixupLineHeight,
+  fixupFontSize,
+  fixupMargin,
+  fixupColumnWidth,
+} from './fixups';
 
 // The same font for every script: ASCII, other Latin/Greek/Cyrillic (hAnsi),
 // East Asian and complex scripts. Otherwise e.g. accented letters and CJK
@@ -112,6 +118,36 @@ export const buildTextElement = (text: string) =>
     .txt(text)
     .up();
 
+// A CSS length in twips, or null. Unit-less 0 is 0; em is relative to the
+// given font size (in half-points); negative values keep their sign.
+const cssLengthToTWIP = (value: unknown, fontSizeHIP: number): number | null => {
+  const text = String(value ?? '').trim();
+  const match = text.match(/^(-?)(.*)$/)!;
+  const sign = match[1] ? -1 : 1;
+  const length = match[2]!;
+  if (/^0*\.?0+$/.test(length)) {
+    return 0;
+  }
+  const em = length.match(/^(\d*\.?\d+)em$/i);
+  if (em) {
+    return sign * Math.round(Number(em[1]) * fontSizeHIP * 10);
+  }
+  const twips = fixupColumnWidth(length);
+  return twips === undefined ? null : sign * twips;
+};
+
+// The top and bottom of a CSS margin: the sides win over the shorthand.
+const verticalMargins = (style: Record<string, string>) => {
+  const parts = String(style.margin ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return {
+    top: style['margin-top'] ?? parts[0],
+    bottom: style['margin-bottom'] ?? parts[2] ?? parts[0],
+  };
+};
+
 export const modifiedStyleAttributesBuilder = (
   docxDocumentInstance: DocxDocument,
   vNode: VTree | null,
@@ -184,10 +220,31 @@ export const modifiedStyleAttributesBuilder = (
       }
     }
 
-    // list elements might have margin-bottom style and happens in list where a p node exist for each list item
-    // copy the margin-bottom (if applicable) to the afterSpacing attribute
-    if (vNode.tagName === 'p' && vNode.properties.style['margin-bottom']) {
-      modifiedAttributes.afterSpacing = fixupMargin(vNode.properties.style['margin-bottom']);
+    const fontSizeHIP = Number(docxDocumentInstance?.fontSize) || 22;
+
+    // Paragraph spacing from the top and bottom margins (margin: 0 removes the
+    // default spacing). Also for <p> inside list items.
+    if ((options && options.isParagraph) || vNode.tagName === 'p') {
+      const { top, bottom } = verticalMargins(vNode.properties.style);
+      const before = top === undefined ? null : cssLengthToTWIP(top, fontSizeHIP);
+      const after = bottom === undefined ? null : cssLengthToTWIP(bottom, fontSizeHIP);
+      if (before !== null && before >= 0) {
+        modifiedAttributes.beforeSpacing = before;
+      }
+      if (after !== null && after >= 0) {
+        modifiedAttributes.afterSpacing = after;
+      }
+    }
+
+    // text-indent: a first-line indent, or a hanging indent when negative.
+    if (vNode.properties.style['text-indent']) {
+      const textIndent = cssLengthToTWIP(vNode.properties.style['text-indent'], fontSizeHIP);
+      if (textIndent) {
+        modifiedAttributes.indentation = {
+          ...modifiedAttributes.indentation,
+          ...(textIndent > 0 ? { firstLine: textIndent } : { hanging: -textIndent }),
+        };
+      }
     }
 
     if (vNode.properties.style.display) {
