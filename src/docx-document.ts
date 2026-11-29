@@ -115,7 +115,14 @@ function generateSectionReferenceXML(
       xmlFragment.import(objectFragment);
     });
 
-    documentXML.root().first().first().import(xmlFragment);
+    // References come first in <w:sectPr>, before <w:pgSz>.
+    const sectionProperties = documentXML.root().first().first().node as unknown as Node;
+    const firstNonReference = Array.from(sectionProperties.childNodes).find(
+      (node) => !((node as Element).localName ?? '').endsWith('Reference'),
+    );
+    for (const reference of Array.from((xmlFragment.node as unknown as Node).childNodes)) {
+      sectionProperties.insertBefore(reference, firstNonReference ?? null);
+    }
   }
 }
 
@@ -322,13 +329,6 @@ class DocxDocument {
     generateSectionReferenceXML(documentXML, 'header', this.headerObjects, this.header);
     generateSectionReferenceXML(documentXML, 'footer', this.footerObjects, this.footer);
 
-    if ((this.header || this.footer) && this.skipFirstHeaderFooter) {
-      documentXML
-        .root()
-        .first()
-        .first()
-        .import(fragment({ namespaceAlias: { w: namespaces.w } }).ele('@w', 'titlePg'));
-    }
     if (this.lineNumber) {
       const { countBy, start, restart } = this.lineNumber;
       documentXML
@@ -343,6 +343,17 @@ class DocxDocument {
             .att('@w', 'restart', attr(restart)),
         );
     }
+
+    if ((this.header || this.footer) && this.skipFirstHeaderFooter) {
+      documentXML
+        .root()
+        .first()
+        .first()
+        .import(fragment({ namespaceAlias: { w: namespaces.w } }).ele('@w', 'titlePg'));
+    }
+    // Section properties are the last child of <w:body>.
+    const body = documentXML.root().first().node as unknown as Node;
+    body.appendChild(documentXML.root().first().first().node as unknown as Node);
 
     return documentXML.toString({ prettyPrint: true });
   }
