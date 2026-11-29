@@ -11,11 +11,9 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
    - Prereleases (versions containing `-`, e.g. `2.0.0-beta.1`) are published under the `next` dist-tag; stable versions under `latest`.
 5. Merge `master` back into `develop` (merge commit) so the version bump and changelog are on `develop` too.
 
-## 2.0.0 stable release
+## Versioning
 
-`release-please-config.json` sets `"release-as": "2.0.0"` (prerelease versioning removed), so the next release is the stable `2.0.0`, published under `latest`.
-
-- After `2.0.0` is released, **remove `release-as`**; later releases then follow Conventional Commits (`fix:` → patch, `feat:` → minor).
+Versions follow [Conventional Commits](https://www.conventionalcommits.org): `fix:` and `perf:` give a patch release, `feat:` a minor release, and a `!` or `BREAKING CHANGE:` footer a major release. Only `feat`, `fix`, `perf` and `revert` commits appear in the changelog; release-please opens no release PR while there are none since the last release. To force a version, set `"release-as"` in `release-please-config.json` (and remove it after the release).
 
 ## One-time setup
 
