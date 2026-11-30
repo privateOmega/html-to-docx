@@ -28,18 +28,20 @@ export const pixelToTWIP = (pixelValue: number): number => EMUToTWIP(pixelToEMU(
 
 export const TWIPToPixel = (TWIPValue: number): number => EMUToPixel(TWIPToEMU(TWIPValue));
 
-export const pixelToHIP = (pixelValue: number): number =>
-  TWIPToHIP(EMUToTWIP(pixelToEMU(pixelValue)));
+// Composite conversions use the exact factor and round once, at the end;
+// rounding in between (e.g. to whole points) lost precision.
+// 1px = 3/4 pt = 1.5 half-points = 15 twips = 6 eighths of a point.
+export const pixelToHIP = (pixelValue: number): number => Math.round(pixelValue * 1.5);
 
 export const HIPToPixel = (HIPValue: number): number => EMUToPixel(TWIPToEMU(HIPToTWIP(HIPValue)));
 
 export const inchToPoint = (inchValue: number): number => Math.round(inchValue * 72);
 
-export const inchToTWIP = (inchValue: number): number => pointToTWIP(inchToPoint(inchValue));
+export const inchToTWIP = (inchValue: number): number => Math.round(inchValue * 1440);
 
 export const cmToInch = (cmValue: number): number => cmValue * 0.3937008;
 
-export const cmToTWIP = (cmValue: number): number => inchToTWIP(cmToInch(cmValue));
+export const cmToTWIP = (cmValue: number): number => Math.round((cmValue / 2.54) * 1440);
 
 export const pixelToPoint = (pixelValue: number): number => HIPToPoint(pixelToHIP(pixelValue));
 
@@ -49,6 +51,6 @@ export const EIPToPoint = (EIPValue: number): number => Math.round(EIPValue / 8)
 
 export const pointToEIP = (PointValue: number): number => Math.round(PointValue * 8);
 
-export const pixelToEIP = (pixelValue: number): number => pointToEIP(pixelToPoint(pixelValue));
+export const pixelToEIP = (pixelValue: number): number => Math.round(pixelValue * 6);
 
 export const EIPToPixel = (EIPValue: number): number => pointToPixel(EIPToPoint(EIPValue));
