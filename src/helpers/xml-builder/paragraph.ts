@@ -94,6 +94,11 @@ export const buildPStyle = (style = 'Normal') =>
     .att('@w', 'val', attr(style))
     .up();
 
+export const buildPageBreakBefore = () =>
+  fragment({ namespaceAlias: { w: namespaces.w } })
+    .ele('@w', 'pageBreakBefore')
+    .up();
+
 export const buildHorizontalAlignment = (horizontalAlignment: string) => {
   if (horizontalAlignment === 'justify') {
     horizontalAlignment = 'both';
@@ -132,6 +137,18 @@ export const buildParagraphProperties = (attributes: BuilderAttributes) => {
     'pPr',
   );
   if (attributes && attributes.constructor === Object) {
+    if (attributes.paragraphStyle) {
+      const pStyleFragment = buildPStyle(attributes.paragraphStyle);
+      paragraphPropertiesFragment.import(pStyleFragment);
+      // eslint-disable-next-line no-param-reassign
+      delete attributes.paragraphStyle;
+    }
+    if (attributes.pageBreakBefore) {
+      paragraphPropertiesFragment.import(buildPageBreakBefore());
+      // eslint-disable-next-line no-param-reassign
+      delete attributes.pageBreakBefore;
+    }
+
     Object.keys(attributes).forEach((key) => {
       switch (key) {
         case 'numbering':
@@ -159,11 +176,6 @@ export const buildParagraphProperties = (attributes: BuilderAttributes) => {
             // eslint-disable-next-line no-param-reassign
             delete attributes.backgroundColor;
           }
-          break;
-        case 'paragraphStyle':
-          const pStyleFragment = buildPStyle(attributes.paragraphStyle);
-          paragraphPropertiesFragment.import(pStyleFragment);
-          delete attributes.paragraphStyle;
           break;
         case 'indentation':
           const indentationFragment = buildIndentation(attributes[key]!);

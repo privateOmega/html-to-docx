@@ -34,6 +34,7 @@ interface ListItem {
   synthetic?: boolean;
   // A further paragraph of the same list item: indented like the item's text, not numbered.
   continuation?: boolean;
+  pageBreakBefore?: boolean;
 }
 
 // Elements are VNodes at runtime wherever `tagName` is read below; VText
@@ -115,14 +116,17 @@ export const buildList = async (
     ) {
       const paragraphFragment = await xmlBuilder.buildParagraph(
         tempVNodeObject.node,
-        tempVNodeObject.continuation
-          ? { indentation: { left: (tempVNodeObject.level + 1) * 720 } }
-          : {
-              numbering: {
-                levelId: tempVNodeObject.level,
-                numberingId: tempVNodeObject.numberingId,
-              },
-            },
+        {
+          ...(tempVNodeObject.continuation
+            ? { indentation: { left: (tempVNodeObject.level + 1) * 720 } }
+            : {
+                numbering: {
+                  levelId: tempVNodeObject.level,
+                  numberingId: tempVNodeObject.numberingId,
+                },
+              }),
+          ...(tempVNodeObject.pageBreakBefore ? { pageBreakBefore: true } : {}),
+        },
         docxDocumentInstance,
       );
 
@@ -190,6 +194,11 @@ export const buildList = async (
               synthetic: tagName !== 'p',
               // Only the first paragraph of a list item carries its number.
               continuation: isListItem && itemHasParagraph,
+              ...(isListItem &&
+              !itemHasParagraph &&
+              xmlBuilder.hasPageBreakBefore(parentVNodeProperties?.style)
+                ? { pageBreakBefore: true }
+                : {}),
             });
             itemHasParagraph = true;
           }
@@ -205,29 +214,107 @@ export const buildList = async (
   return listElements;
 };
 
-async function findXMLEquivalent(
+const PARAGRAPH_TAGS = new Set([
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'span',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  'ins',
+  'strike',
+  'del',
+  's',
+  'sub',
+  'sup',
+  'mark',
+  'p',
+  'a',
+  'blockquote',
+  'code',
+  'pre',
+  'img',
+]);
+
+// Elements that precede w:pageBreakBefore in OOXML CT_PPrBase sequence.
+const LEADING_PPR_TAGS = new Set(['pStyle', 'keepNext', 'keepLines']);
+
+const buildPageBreakParagraph = () =>
+  fragment({ namespaceAlias: { w: namespaces.w } })
+    .ele('@w', 'p')
+    .ele('@w', 'r')
+    .ele('@w', 'br')
+    .att('@w', 'type', 'page')
+    .up()
+    .up()
+    .up();
+
+const findFirstParagraph = (node: Node): Element | null => {
+  for (const child of Array.from(node.childNodes)) {
+    if (child.nodeType === 1) {
+      const element = child as Element;
+      if (element.localName === 'p') {
+        return element;
+      }
+      const nested = findFirstParagraph(element);
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+  return null;
+};
+
+const addPageBreakBeforeToFirstParagraph = (xmlFragment: XMLBuilder): boolean => {
+  const paragraph = findFirstParagraph(xmlFragment.node as unknown as Node);
+  if (!paragraph) {
+    return false;
+  }
+
+  const pPr = Array.from(paragraph.childNodes).find(
+    (child) => child.nodeType === 1 && (child as Element).localName === 'pPr',
+  ) as Element | undefined;
+
+  if (!pPr) {
+    const newPPr = fragment({ namespaceAlias: { w: namespaces.w } })
+      .ele('@w', 'pPr')
+      .ele('@w', 'pageBreakBefore')
+      .up()
+      .up();
+    paragraph.insertBefore(newPPr.node as unknown as Node, paragraph.firstChild);
+    return true;
+  }
+
+  let insertBeforeNode: Node | null = null;
+  for (const child of Array.from(pPr.childNodes)) {
+    if (child.nodeType === 1) {
+      const name = (child as Element).localName;
+      if (name === 'pageBreakBefore') {
+        return true;
+      }
+      if (!LEADING_PPR_TAGS.has(name)) {
+        insertBeforeNode = child;
+        break;
+      }
+    }
+  }
+
+  const pageBreakNode = xmlBuilder.buildPageBreakBefore().node as unknown as Node;
+  pPr.insertBefore(pageBreakNode, insertBeforeNode);
+  return true;
+};
+
+async function renderVNodeToXML(
   docxDocumentInstance: DocxDocument,
   vNode: VNodeType,
   xmlFragment: XMLBuilder,
 ) {
-  if (
-    vNode.tagName === 'div' &&
-    (vNode.properties.attributes!.class === 'page-break' ||
-      (vNode.properties.style && vNode.properties.style['page-break-after']))
-  ) {
-    const paragraphFragment = fragment({ namespaceAlias: { w: namespaces.w } })
-      .ele('@w', 'p')
-      .ele('@w', 'r')
-      .ele('@w', 'br')
-      .att('@w', 'type', 'page')
-      .up()
-      .up()
-      .up();
-
-    xmlFragment.import(paragraphFragment);
-    return;
-  }
-
   switch (vNode.tagName) {
     case 'h1':
     case 'h2':
@@ -345,6 +432,40 @@ async function findXMLEquivalent(
       await convertVTreeToXML(docxDocumentInstance, childVNode, xmlFragment);
     }
   }
+}
+
+async function findXMLEquivalent(
+  docxDocumentInstance: DocxDocument,
+  vNode: VNodeType,
+  xmlFragment: XMLBuilder,
+) {
+  if (
+    vNode.tagName === 'div' &&
+    (vNode.properties.attributes!.class === 'page-break' ||
+      (vNode.properties.style && vNode.properties.style['page-break-after']))
+  ) {
+    xmlFragment.import(buildPageBreakParagraph());
+    return;
+  }
+
+  if (vNode.tagName === 'head') {
+    return;
+  }
+
+  if (
+    !PARAGRAPH_TAGS.has(vNode.tagName) &&
+    xmlBuilder.hasPageBreakBefore(vNode.properties?.style)
+  ) {
+    const subFragment = fragment({ namespaceAlias: { w: namespaces.w } });
+    await renderVNodeToXML(docxDocumentInstance, vNode, subFragment);
+    if (!addPageBreakBeforeToFirstParagraph(subFragment)) {
+      subFragment.import(buildPageBreakParagraph());
+    }
+    xmlFragment.import(subFragment);
+    return;
+  }
+
+  await renderVNodeToXML(docxDocumentInstance, vNode, xmlFragment);
 }
 
 // eslint-disable-next-line consistent-return

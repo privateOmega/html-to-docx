@@ -6,7 +6,13 @@ export {
   buildBold,
   buildItalics,
   buildUnderline,
+  hasPageBreakBefore,
 } from './formatting';
 export { buildDrawing } from './drawing';
-export { buildParagraph, buildNumberingInstances, buildIndentation } from './paragraph';
+export {
+  buildParagraph,
+  buildNumberingInstances,
+  buildIndentation,
+  buildPageBreakBefore,
+} from './paragraph';
 export { buildTable } from './table';
