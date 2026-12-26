@@ -150,6 +150,8 @@ Full examples can be found under `example/`.
 
 Currently page break can be implemented by having div with classname "page-break" or style "page-break-after" despite the values of the "page-break-after", and contents inside the div element will be ignored. `<div class="page-break" style="page-break-after: always;"></div>`
 
+CSS `page-break-before: always` (and `break-before: page`) is also supported on paragraphs, headings, and block elements without dropping their content, by setting Word's `<w:pageBreakBefore/>` on the first paragraph (or emitting a page break paragraph for an empty element).
+
 CSS list-style-type for `<ol>` element are now supported. Just do something like this in the HTML:
 
 ```

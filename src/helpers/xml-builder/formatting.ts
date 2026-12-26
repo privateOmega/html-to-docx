@@ -148,6 +148,25 @@ const verticalMargins = (style: Record<string, string>) => {
   };
 };
 
+const PAGE_BREAK_BEFORE_VALUES = new Set(['always', 'left', 'right', 'recto', 'verso']);
+const BREAK_BEFORE_VALUES = new Set(['page', 'always', 'left', 'right', 'recto', 'verso']);
+
+const normalizeCssKeyword = (value: unknown) =>
+  String(value ?? '')
+    .replace(/\s*!important\s*$/i, '')
+    .trim()
+    .toLowerCase();
+
+export const hasPageBreakBefore = (style?: Record<string, string> | null): boolean => {
+  if (!style) {
+    return false;
+  }
+  if (PAGE_BREAK_BEFORE_VALUES.has(normalizeCssKeyword(style['page-break-before']))) {
+    return true;
+  }
+  return BREAK_BEFORE_VALUES.has(normalizeCssKeyword(style['break-before']));
+};
+
 export const modifiedStyleAttributesBuilder = (
   docxDocumentInstance: DocxDocument,
   vNode: VTree | null,
@@ -253,6 +272,10 @@ export const modifiedStyleAttributesBuilder = (
 
     if (vNode.properties.style.width) {
       modifiedAttributes.width = vNode.properties.style.width;
+    }
+
+    if (options && options.isParagraph && hasPageBreakBefore(vNode.properties.style)) {
+      modifiedAttributes.pageBreakBefore = true;
     }
   }
 
