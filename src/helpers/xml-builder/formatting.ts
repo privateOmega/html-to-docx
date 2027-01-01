@@ -225,6 +225,11 @@ export const modifiedStyleAttributesBuilder = (
     // Paragraph spacing from the top and bottom margins (margin: 0 removes the
     // default spacing). Also for <p> inside list items.
     if ((options && options.isParagraph) || vNode.tagName === 'p') {
+      const breakInside =
+        vNode.properties.style['break-inside'] ?? vNode.properties.style['page-break-inside'];
+      if (breakInside === 'avoid' || breakInside === 'avoid-page') {
+        modifiedAttributes.keepLines = true;
+      }
       const { top, bottom } = verticalMargins(vNode.properties.style);
       const before = top === undefined ? null : cssLengthToTWIP(top, fontSizeHIP);
       const after = bottom === undefined ? null : cssLengthToTWIP(bottom, fontSizeHIP);

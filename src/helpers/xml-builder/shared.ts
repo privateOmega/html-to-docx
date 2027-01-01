@@ -76,6 +76,7 @@ export interface BuilderAttributes {
   // paragraph formatting
   isParagraph?: boolean;
   paragraphStyle?: string;
+  keepLines?: boolean;
   textAlign?: string;
   verticalAlign?: string;
   lineHeight?: number;

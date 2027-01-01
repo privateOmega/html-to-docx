@@ -88,3 +88,31 @@ describe('<hr> (#194)', () => {
     expect(paragraphs[1]).not.toContain('<w:t');
   });
 });
+
+describe('keeping a paragraph on one page', () => {
+  it.each(['break-inside: avoid', 'break-inside: avoid-page', 'page-break-inside: avoid'])(
+    'applies %s only to the requested paragraph',
+    async (style) => {
+      const html = '<p style="' + style + '">first<br>second</p><p>next</p>';
+      const xml = await (
+        await JSZip.loadAsync(await HTMLtoDOCX(html))
+      )
+        .file('word/document.xml')
+        .async('string');
+      const paragraphs = [...xml.matchAll(/<w:p>(.*?)<\/w:p>/gs)].map(([, p]) => p);
+      expect(paragraphs[0]).toMatch(/<w:pPr>.*?<w:keepLines\s*\/>.*?<\/w:pPr>/s);
+      expect(paragraphs[1]).not.toContain('w:keepLines');
+      expect(xml).not.toContain('w:type="page"');
+    },
+  );
+
+  it('lets break-inside: auto override the legacy property', async () => {
+    const html = '<p style="page-break-inside: avoid; break-inside: auto">text</p>';
+    const xml = await (
+      await JSZip.loadAsync(await HTMLtoDOCX(html))
+    )
+      .file('word/document.xml')
+      .async('string');
+    expect(xml).not.toContain('w:keepLines');
+  });
+});
