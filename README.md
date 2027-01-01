@@ -148,6 +148,11 @@ Full examples can be found under `example/`.
 
 ## Notes
 
+To keep the lines of a paragraph together, use `<p style="break-inside: avoid">...</p>`.
+`break-inside: avoid-page` and `page-break-inside: avoid` are also supported.
+This sets Word's “Keep lines together” property. The document viewer decides where
+the paragraph fits. It does not force a page break or group separate paragraphs.
+
 Currently page break can be implemented by having div with classname "page-break" or style "page-break-after" despite the values of the "page-break-after", and contents inside the div element will be ignored. `<div class="page-break" style="page-break-after: always;"></div>`
 
 CSS list-style-type for `<ol>` element are now supported. Just do something like this in the HTML:

@@ -134,6 +134,10 @@ export const buildParagraphProperties = (attributes: BuilderAttributes) => {
   if (attributes && attributes.constructor === Object) {
     Object.keys(attributes).forEach((key) => {
       switch (key) {
+        case 'keepLines':
+          if (attributes.keepLines) paragraphPropertiesFragment.ele('@w', 'keepLines').up();
+          delete attributes.keepLines;
+          break;
         case 'numbering':
           const { levelId, numberingId } = attributes[key]!;
           const numberingPropertiesFragment = buildNumberingProperties(levelId, numberingId);
