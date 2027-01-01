@@ -171,7 +171,8 @@ export const cssBorderParser = (
   } else if (/^\d+(?:\.\d+)?$/.test(size as string)) {
     size = pixelToEIP(Number(size));
   }
-  stroke = stroke && ['dashed', 'dotted', 'double', 'none'].includes(stroke as string) ? stroke : 'single';
+  stroke =
+    stroke && ['dashed', 'dotted', 'double', 'none'].includes(stroke as string) ? stroke : 'single';
 
   color = color && fixupColorCode(color as string).toUpperCase();
 
